@@ -71,13 +71,25 @@ export function HistogramPlot({ bins, count, label }) {
 }
 
 // Рисует точки квантилей и соединяет их линией в режиме процентилей.
-export function QuantilePlot({ points, count, label, mode }) {
+export function QuantilePlot({ points, count, label, mode, reference }) {
   const xRange = mode === 'empirical' ? [0, 100] : range(points[0].x, points.at(-1).x);
+  const yRange = range(
+    Math.min(points[0].y, reference?.[0].y ?? Infinity),
+    Math.max(points.at(-1).y, reference?.[1].y ?? -Infinity),
+  );
+
   return (
-    <Plot xRange={xRange} yRange={range(points[0].y, points.at(-1).y)}
+    <Plot xRange={xRange} yRange={yRange}
       xLabel={mode === 'normal' ? 'Theoretical normal quantile' : 'Percentile (%)'}
       yLabel={label} count={count} render={(x, y) => (
         <>
+          {/* Пунктир показывает ожидаемое направление точек при нормальном распределении. */}
+          {reference && (
+            <line className="qq-reference" x1={x(reference[0].x)} y1={y(reference[0].y)}
+              x2={x(reference[1].x)} y2={y(reference[1].y)}>
+              <title>Normal reference line through the first and third quartiles</title>
+            </line>
+          )}
           {mode === 'empirical' && (
             <polyline className="quantile-line" points={points.map(point => `${x(point.x)},${y(point.y)}`).join(' ')} />
           )}

@@ -135,7 +135,16 @@ footer { padding-block: 24px; color: var(--muted); font-size: .85rem; text-align
 .plot-axis { fill: none; stroke: #75839d; }
 .histogram-bin, .quantile-dot { fill: #3c52a5; }
 .quantile-line { fill: none; stroke: #6176cb; stroke-width: 2; }
+.qq-reference { stroke: #a0472b; stroke-width: 2; stroke-dasharray: 7 5; }
 .metric-checks { display: flex; flex-wrap: wrap; gap: 8px 16px; border: 1px solid var(--line); margin: 0 0 16px; }
 .metric-checks legend { font-weight: 600; }
 .metric-checks label { display: flex; align-items: center; gap: 4px; }
 .correlation-table td { text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Параметры обучения и легенда полиномиальных моделей. */
+.graphic-controls input {
+  padding: 8px 12px; min-height: 40px; border: 1px solid #c2cee2;
+  border-radius: 8px; color: #233554; font: inherit; max-width: 100%;
+}
+.approx-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 8px; font-weight: 600; }
+.graphics-stack details p { overflow-wrap: anywhere; }

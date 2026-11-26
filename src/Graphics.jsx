@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getJson } from './api.js';
+import Filters from './Filters.jsx';
+
+const defaults = { module: '', presentation: '', outcome: '', age: '' };
 import { HistogramPlot, QuantilePlot, CorrelationTable } from './GraphicPlots.jsx';
 
 // Загружает данные графика или список показателей и поддерживает повтор запроса.
@@ -53,10 +56,10 @@ function MetricSelect({ metrics, value, onChange }) {
 }
 
 // Конструктор гистограммы хранит выбранный показатель и количество интервалов.
-function Histogram({ metrics }) {
+function Histogram({ metrics, cohort }) {
   const [metric, setMetric] = useState('total_clicks');
   const [bins, setBins] = useState('20');
-  const result = useGraphic(new URLSearchParams({ chart: 'histogram', metric, bins }).toString());
+  const result = useGraphic(new URLSearchParams({ ...cohort, chart: 'histogram', metric, bins }).toString());
   const label = metrics.find(item => item.id === metric).label;
 
   return (
@@ -80,17 +83,17 @@ function Histogram({ metrics }) {
 }
 
 // Конструктор квантильного графика переключает процентили и нормальный Q–Q.
-function Quantile({ metrics }) {
+function Quantile({ metrics, cohort }) {
   const [metric, setMetric] = useState('mean_score');
   const [mode, setMode] = useState('empirical');
-  const result = useGraphic(new URLSearchParams({ chart: 'quantile', metric, mode }).toString());
+  const result = useGraphic(new URLSearchParams({ ...cohort, chart: 'quantile', metric, mode }).toString());
   const label = metrics.find(item => item.id === metric).label;
 
   return (
     <section className="panel graphic-section" aria-labelledby="quantile-heading">
       <h2 id="quantile-heading">Quantile plot</h2>
       <p>{mode === 'normal'
-        ? 'Compare observed quantiles with a standard normal distribution.'
+        ? 'Compare observed quantiles with a normal distribution. The dashed reference line aligns the first and third quartiles.'
         : 'See the observed values at different percentiles of the distribution.'}</p>
       {/* Пользователь выбирает показатель и тип квантильного графика. */}
       <div className="graphic-controls">
@@ -103,16 +106,16 @@ function Quantile({ metrics }) {
         </label>
       </div>
       <GraphicResult result={result}>
-        {data => <QuantilePlot points={data.points} count={data.count} label={label} mode={mode} />}
+        {data => <QuantilePlot points={data.points} count={data.count} label={label} mode={mode} reference={data.reference} />}
       </GraphicResult>
     </section>
   );
 }
 
 // Запрашивает матрицу Пирсона для выбранного набора показателей.
-function Correlation({ metrics }) {
+function Correlation({ metrics, cohort }) {
   const [selected, setSelected] = useState(metrics.map(({ id }) => id));
-  const params = new URLSearchParams({ chart: 'correlation' });
+  const params = new URLSearchParams({ ...cohort, chart: 'correlation' });
   selected.forEach(metric => params.append('metric', metric));
   const result = useGraphic(selected.length >= 2 ? params.toString() : null);
   const labels = Object.fromEntries(metrics.map(({ id, label }) => [id, label]));
@@ -148,6 +151,24 @@ function Correlation({ metrics }) {
 // Загружает справочник и размещает три независимых конструктора на странице.
 export default function Graphics() {
   const catalog = useGraphic();
+  const [filters, setFilters] = useState(defaults);
+  const [options, setOptions] = useState(null);
+  const [optionsError, setOptionsError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  // Загружает варианты общих фильтров для всех трёх конструкторов.
+  useEffect(() => {
+    const controller = new AbortController();
+    setOptionsError(false);
+    getJson('api/options/', controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) setOptions(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setOptionsError(true);
+      });
+    return () => controller.abort();
+  }, [attempt]);
   return (
     <main className="container graphics-page">
       <section className="hero">
@@ -155,13 +176,23 @@ export default function Graphics() {
         <h1>Graphics</h1>
         <p>Explore the distributions and relationships of numeric enrollment measures.</p>
       </section>
+      {options && <Filters options={options} filters={filters} onChange={setFilters}
+        onReset={() => setFilters(defaults)} />}
+      {optionsError && (
+        <p className="notice error" role="alert">
+          Could not load cohort filters.
+          <button type="button" className="secondary" onClick={() => setAttempt(value => value + 1)}>
+            Try again
+          </button>
+        </p>
+      )}
       <GraphicResult result={catalog}>
         {({ metrics }) => (
           /* Конструкторы расположены друг под другом в порядке чтения страницы. */
           <div className="graphics-stack">
-            <Histogram metrics={metrics} />
-            <Quantile metrics={metrics} />
-            <Correlation metrics={metrics} />
+            <Histogram metrics={metrics} cohort={filters} />
+            <Quantile metrics={metrics} cohort={filters} />
+            <Correlation metrics={metrics} cohort={filters} />
           </div>
         )}
       </GraphicResult>

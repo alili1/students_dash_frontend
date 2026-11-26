@@ -1,5 +1,6 @@
 import Dashboard from './Dashboard.jsx';
 import Graphics from './Graphics.jsx';
+import Approximations from './Approximations.jsx';
 
 // Общий префикс адресов берётся из конфигурации Vite.
 const base = import.meta.env.BASE_URL;
@@ -50,7 +51,7 @@ function Home() {
 export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '');
   const root = base.slice(0, -1);
-  const current = path === root + '/data' ? 'data' : path === root + '/graphics' ? 'graphics' : '';
+  const current = path === root + '/data' ? 'data' : path === root + '/graphics' ? 'graphics' : path === root + '/approximations' ? 'approximations' : '';
   const home = path === root || path === '';
 
   return (
@@ -64,12 +65,14 @@ export default function App() {
           <nav aria-label="Main navigation">
             <a href={base + 'data'} aria-current={current === 'data' ? 'page' : undefined}>Data</a>
             <a href={base + 'graphics'} aria-current={current === 'graphics' ? 'page' : undefined}>Graphics</a>
+            <a href={base + 'approximations'} aria-current={current === 'approximations' ? 'page' : undefined}>Approximations</a>
           </nav>
         </div>
       </header>
       {/* Содержимое и подвал выбираются в зависимости от маршрута. */}
       {current === 'data' && <Dashboard />}
       {current === 'graphics' && <Graphics />}
+      {current === 'approximations' && <Approximations />}
       {home && <><Home /><footer className="site-footer" /></>}
       {!home && !current && <main className="container"><h1>Page not found</h1><a href={base}>Home</a></main>}
     </>
